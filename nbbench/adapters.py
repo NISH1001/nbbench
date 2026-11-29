@@ -314,10 +314,14 @@ def tree_mb(pid: int) -> float:
 
 
 def finish(launch: Launch) -> None:
-    """Kill the tool's whole process tree and reap it.
+    """Stop the tool's whole process tree and reap it.
 
     The pseudo-terminal closes first: on macOS a process killed while its terminal output is unread
     can block in exit until someone reads it, and waiting for it would then never return.
+    SIGTERM comes before SIGKILL so multiprocessing's resource tracker can unlink its named
+    semaphores; marimo leaked 12 per launch under SIGKILL alone, until macOS ran out
+    (kern.posix.sem.max) and marimo could no longer start a kernel. Teardown runs after every
+    measurement is taken, so the grace period changes no reported number.
     """
     import psutil
 
@@ -334,10 +338,16 @@ def finish(launch: Launch) -> None:
         launch.fd = None
     for proc in procs:
         try:
+            proc.terminate()
+        except psutil.Error:
+            pass
+    _, alive = psutil.wait_procs(procs, timeout=3)
+    for proc in alive:
+        try:
             proc.kill()
         except psutil.Error:
             pass
-    psutil.wait_procs(procs, timeout=5)
+    psutil.wait_procs(alive, timeout=5)
 
 
 NOTEBOOK = {"gpy": "nb_gpy.py", "gpy-concurrent": "nb_gpy.py", "jupyterlab": "nb.ipynb", "marimo": "nb_marimo.py"}

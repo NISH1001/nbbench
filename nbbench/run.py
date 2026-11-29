@@ -182,8 +182,8 @@ def sweep(notebooks: list[Notebook], tools: list[str], runs: int, timeout: float
                 for tool in order:
                     try:
                         measured[tool].append(measure(tool, notebook, folder, expected, timeout, port, gpy))
-                    except (TimeoutError, RuntimeError) as error:
-                        measured[tool].append({"tool": tool, "ok": False, "error": str(error)})
+                    except Exception as error:
+                        measured[tool].append({"tool": tool, "ok": False, "error": f"{type(error).__name__}: {error}"})
             for tool in tools:
                 good = [run for run in measured[tool] if "error" not in run]
                 row = {**notebook.meta(), "tool": tool, "reference": {
