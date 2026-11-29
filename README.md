@@ -77,8 +77,12 @@ Each run is a folder under [`results/`](results/) with its own summary page.
 
 - [`results/2026-11-09-dev`](results/2026-11-09-dev/README.md): development run on a busy laptop
   (size s, 10 and 100 cells, 3 runs each); checks the pipeline, not for citing.
+- [`results/2026-11-28-dev-gpy-main`](results/2026-11-28-dev-gpy-main/README.md): the same grid with
+  gpy from gpython main (`cc6b61e`) instead of the pinned 0.1.2; another benchmark ran alongside for
+  part of it, so not for citing. Every tool is 3–4% slower than on 11-09, JupyterLab and marimo
+  included; against them, gpy main is within noise of 0.1.2.
 
-![tool cost per cell](results/2026-11-09-dev/cost_per_cell_s.png)
+![tool cost per cell](results/2026-11-28-dev-gpy-main/cost_per_cell_s.png)
 
 ## Datasheet
 
