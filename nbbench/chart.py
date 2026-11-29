@@ -363,6 +363,18 @@ def caption(stem: str, values: dict, runs: str) -> str:
     return CAPTIONS[key].format(runs=runs, **values)
 
 
+def packages(meta: dict) -> dict[str, str | None]:
+    """Package versions, with gpynb replaced by the gpy that ran when `--gpy` pointed outside the environment."""
+    found = dict(meta["packages"])
+    gpy = meta.get("gpy") or {}
+    command = gpy.get("command") or []
+    if command and not Path(command[0]).is_relative_to(meta["prefix"]):
+        version = (gpy.get("version") or "").removeprefix("gpython ") or None
+        commit = gpy.get("commit")
+        found["gpynb"] = f"{version}+{commit[:12]}" if version and commit else version
+    return found
+
+
 def summary(results: Results, figures: dict[str, list[tuple[str, dict]]]) -> str:
     meta = results.meta
     lines = [
@@ -373,7 +385,7 @@ def summary(results: Results, figures: dict[str, list[tuple[str, dict]]]) -> str
         "",
         "| package | version |",
         "|---|---|",
-        *[f"| {name} | {version} |" for name, version in meta["packages"].items() if version],
+        *[f"| {name} | {version} |" for name, version in packages(meta).items() if version],
         "",
     ]
     for size in results.sizes:
