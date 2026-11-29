@@ -72,3 +72,24 @@ def test_tool_runs_a_notebook_and_matches_the_reference(tool):
         assert row["last"] > row["span"] > 0
         assert 0 < row["efficiency"] <= 1.5
     assert report["meta"]["cpus"] == os.cpu_count()
+
+
+def test_a_failed_launch_is_recorded_and_the_sweep_goes_on(monkeypatch):
+    """Any error from one launch becomes a failed run; it does not end the sweep."""
+    from nbbench import run
+
+    def broken_tool(tool, notebook, *args):
+        if tool == "marimo" and notebook.name != "pyloop-s-independent-n1":
+            raise ValueError("HTTP 500")
+        return {"tool": tool, "ok": True, "last": 1.0}
+
+    monkeypatch.setattr(run, "measure", broken_tool)
+    monkeypatch.setattr(run.reference, "execute", lambda notebook, port: {
+        "checksum": "x", "critical_path_s": 0.0, "sequential_s": 0.0})
+    monkeypatch.setattr(run, "machine", lambda tools, gpy: {})
+    report = sweep([build("matmul", "s", "independent", 2)], ["jupyterlab", "marimo"], runs=2, timeout=5,
+                   port=0, gpy=None, out=None, log=lambda line: None)
+    rows = {row["tool"]: row for row in report["rows"]}
+    assert rows["jupyterlab"]["ok"]
+    assert not rows["marimo"]["ok"]
+    assert [run["error"] for run in rows["marimo"]["runs"]] == ["ValueError: HTTP 500"] * 2
