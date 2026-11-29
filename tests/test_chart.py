@@ -1,6 +1,6 @@
 import json
 
-from nbbench.chart import TOOLS, draw, geomean
+from nbbench.chart import TOOLS, draw, geomean, packages
 
 
 def fake_report():
@@ -35,6 +35,15 @@ def test_draw_writes_figures_and_summary(tmp_path):
     assert "Error bars: ± 1 sd over 3 runs" in summary
     assert "gpynb" not in summary
     assert "README.md" in written
+
+
+def test_packages_names_the_gpy_that_ran():
+    pinned = {"prefix": "/env", "packages": {"gpynb": "0.1.2+d34774160fd3"},
+              "gpy": {"command": ["/env/bin/gpy"], "version": "gpython 0.1.2", "commit": None}}
+    checkout = {"prefix": "/env", "packages": {"gpynb": "0.1.2+d34774160fd3"},
+                "gpy": {"command": ["/src/gpython/.venv/bin/gpy"], "version": "gpython 0.2.3", "commit": "cc6b61e0123456789"}}
+    assert packages(pinned)["gpynb"] == "0.1.2+d34774160fd3"
+    assert packages(checkout)["gpynb"] == "0.2.3+cc6b61e01234"
 
 
 def test_geomean_ignores_missing():

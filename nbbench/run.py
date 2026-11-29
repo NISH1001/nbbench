@@ -111,6 +111,20 @@ def _version(package: str) -> str | None:
     return f"{found.version}+{commit[:12]}" if commit else found.version
 
 
+def checkout_commit(gpy: str | None) -> str | None:
+    """The git commit of a `--gpy` checkout, so a run on an unreleased gpy names exactly what ran."""
+    if gpy is None or not Path(gpy).expanduser().is_dir():
+        return None
+    try:
+        found = subprocess.run(["git", "-C", str(Path(gpy).expanduser()), "rev-parse", "HEAD"],
+                               capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if found.returncode != 0:
+        return None
+    return found.stdout.strip() or None
+
+
 def machine(tools: list[str], gpy: str | None) -> dict:
     """Where and with what the sweep ran, written next to the results."""
     gpy_version = None
@@ -129,7 +143,7 @@ def machine(tools: list[str], gpy: str | None) -> dict:
         "load": os.getloadavg(),
         "python": sys.version,
         "prefix": sys.prefix,
-        "gpy": {"command": command, "version": gpy_version},
+        "gpy": {"command": command, "version": gpy_version, "commit": checkout_commit(gpy)},
         "packages": {name: _version(name) for name in
                      ("gpynb", "jupyterlab", "jupyter-server", "ipykernel", "marimo", "numpy", "pandas", "scikit-learn", "pyarrow", "pillow",
                       "matplotlib")},
